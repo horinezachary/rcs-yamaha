@@ -1,0 +1,395 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root { --mute: #D7332D; --on: #2DB451; }
+      body { padding: 24px; }
+      section { display: flex; flex-direction: column; gap: 16px; max-width: 1600px; }
+      header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+      .device { font: 14px var(--rcs-mono); color: var(--rcs-muted); }
+      .grow { flex: 1; }
+      p, .note { margin: 0; color: var(--rcs-muted); font-size: 15px; line-height: 1.5; }
+      .card { border: 1px solid var(--rcs-border); border-radius: 14px; background: var(--rcs-surface); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+      .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .dim { color: var(--rcs-muted); }
+      input[type=text], input[type=number] { min-height: 44px; border-radius: 10px; border: 1px solid var(--rcs-border); background: var(--rcs-bg); color: var(--rcs-text);
+        padding: 0 12px; font: 16px var(--rcs-font); min-width: 0; box-sizing: border-box; width: 100%; }
+      input:focus { outline: 2px solid var(--rcs-accent); border-color: transparent; }
+      label.f { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--rcs-muted); }
+      .toggle { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--rcs-text); }
+      h2 { margin: 0; font-size: 17px; }
+      h3 { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; color: var(--rcs-muted); }
+
+      .bus { display: flex; flex-direction: column; justify-content: center; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--rcs-border); background: var(--rcs-surface);
+        min-width: 0; cursor: pointer; font: inherit; color: var(--rcs-text); text-align: left; }
+      .bus .k { font: 700 12px var(--rcs-font); letter-spacing: 0.1em; color: var(--rcs-muted); }
+      .bus .v { font: 700 19px var(--rcs-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .main { border: 2px solid var(--on); background: color-mix(in srgb, var(--on) 14%, transparent); min-width: 150px; align-items: center; text-align: center; }
+      .main.muted { border-color: var(--mute); background: color-mix(in srgb, var(--mute) 28%, transparent); }
+      .main:disabled { cursor: default; }
+      .tops { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+      .tops .bus { flex: 1 1 260px; }
+      .tops .main { flex: 0 1 200px; }
+
+      .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: 10px; }
+      .tile { min-height: 92px; border-radius: 12px; border: 1px solid var(--rcs-border); background: var(--rcs-surface); color: var(--rcs-text); cursor: pointer; padding: 10px 12px;
+        display: flex; flex-direction: column; justify-content: space-between; gap: 6px; text-align: left; font: inherit; min-width: 0; position: relative; overflow: hidden; }
+      .tile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--c, transparent); }
+      .tile .n { font: 13px var(--rcs-mono); color: var(--rcs-muted); display: flex; justify-content: space-between; }
+      .tile .t { font: 700 18px var(--rcs-font); word-break: break-word; }
+      .tile .tag { font: 800 11px var(--rcs-font); letter-spacing: 0.1em; color: var(--rcs-muted); }
+      .tile.muted { border: 2px solid var(--mute); background: color-mix(in srgb, var(--mute) 30%, var(--rcs-surface)); }
+      .tile.muted .tag { color: var(--rcs-text); }
+      .tile:disabled { cursor: default; }
+
+      .scrollx { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; }
+      th { text-align: left; font-size: 13px; font-weight: 600; color: var(--rcs-muted); padding: 8px; border-bottom: 1px solid var(--rcs-border); white-space: nowrap; }
+      td { padding: 7px 8px; border-bottom: 1px solid var(--rcs-border); font-size: 15px; white-space: nowrap; }
+      td.mono { font-family: var(--rcs-mono); color: var(--rcs-muted); }
+      td.nm { font-weight: 600; }
+      tr.dark td { opacity: 0.55; }
+      tr.cur td { background: color-mix(in srgb, var(--rcs-accent) 14%, transparent); }
+      .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--c, var(--rcs-border)); vertical-align: -1px; margin-right: 8px; }
+      .onb { display: inline-block; min-width: 40px; text-align: center; font: 800 11px var(--rcs-font); letter-spacing: 0.08em; padding: 3px 6px; border-radius: 5px; border: 1px solid var(--rcs-border); }
+      .onb.lit { border-color: var(--on); background: color-mix(in srgb, var(--on) 24%, transparent); }
+      .onb.off { border-color: var(--mute); background: color-mix(in srgb, var(--mute) 28%, transparent); }
+      .lvl { display: flex; align-items: center; gap: 10px; min-width: 200px; max-width: 420px; }
+      .lvl .tr { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--rcs-bg); border: 1px solid var(--rcs-border); min-width: 90px; }
+      .lvl .tr i { position: absolute; top: -4px; width: 6px; height: 14px; margin-left: -3px; border-radius: 2px; background: var(--rcs-text); }
+      .lvl span { font: 13px var(--rcs-mono); color: var(--rcs-muted); width: 52px; text-align: right; }
+      .mtr { position: relative; width: 140px; height: 10px; border-radius: 5px; overflow: hidden; background: linear-gradient(to right, #2DB451 0 72%, #F2C811 72% 90%, #E0393E 90%); }
+      .mtr i { position: absolute; top: 0; bottom: 0; right: 0; width: 100%; background: var(--rcs-bg); }
+
+      .setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 24px; align-items: start; }
+      .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .seg button, .chip { min-height: 40px; border-radius: 10px; border: 1px solid var(--rcs-border); background: var(--rcs-surface); color: var(--rcs-text); font: 600 15px var(--rcs-font); cursor: pointer; padding: 0 12px; }
+      .seg button[aria-pressed=true], .chip[aria-pressed=true] { border-color: var(--rcs-accent); color: var(--rcs-accent); }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+      dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; font-size: 15px; }
+      dt { color: var(--rcs-muted); }
+      dd { margin: 0; font-family: var(--rcs-mono); overflow-wrap: anywhere; }
+      .warnbox { border: 1px solid var(--rcs-warn); background: color-mix(in srgb, var(--rcs-warn) 10%, transparent); border-radius: 12px; padding: 10px 16px; margin-bottom: 16px; }
+      .warnbox ul { margin: 0; padding-left: 20px; color: var(--rcs-warn); font-size: 15px; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <!-- The web view's pages. Everything shown is read from the desk; commands go out only on a button
+         press here, with Allow controls on. The main mute and scene recalls ask first. -->
+    <header>
+      <span class="device" id="device"></span>
+      <rcs-status id="status" connection="disconnected"></rcs-status>
+    </header>
+
+    <div id="offline" class="card" style="margin-bottom: 16px" hidden><p id="offlineText"></p></div>
+    <div id="warnbox" class="warnbox" hidden><ul id="warnList"></ul></div>
+
+    <div class="tops" id="tops" hidden>
+      <button class="bus" id="sceneBtn"><span class="k">CURRENT SCENE</span><span class="v" id="sceneName"></span></button>
+      <button class="bus main" id="main"><span class="k" id="mainK">MAIN</span><span class="v" id="mainV"></span></button>
+    </div>
+
+    <section id="page-mutes">
+      <p id="muteNote"></p>
+      <h3 id="groupsH">MUTE GROUPS</h3>
+      <div class="tiles" id="groups"></div>
+      <h3 id="dcasH">DCA</h3>
+      <div class="tiles" id="dcas"></div>
+      <p id="noMutes" hidden>This desk has no mute groups or DCAs that can be read remotely. The main mute and scenes still work.</p>
+    </section>
+
+    <section id="page-channels" hidden>
+      <p>Every channel and mix as the desk reports it, updated as it changes. Read only: faders and channel on keys stay with the engineer.</p>
+      <div id="kinds" style="display: flex; flex-direction: column; gap: 16px"></div>
+    </section>
+
+    <section id="page-scenes" hidden>
+      <div class="row"><p id="sceneNote" class="grow"></p><rcs-button id="reload" size="small">Read the list again</rcs-button></div>
+      <div class="card scrollx">
+        <table><thead><tr><th>#</th><th>Title</th><th>Comment</th><th></th></tr></thead><tbody id="scenes"></tbody></table>
+      </div>
+    </section>
+
+    <section id="page-setup" hidden>
+      <div class="setup">
+        <div class="card">
+          <h2>Desk</h2>
+          <label class="f">Address<input type="text" id="address" placeholder="192.168.0.128" autocomplete="off" /></label>
+          <label class="f">Port<input type="number" id="port" min="1" max="65535" /></label>
+          <div class="row"><rcs-button id="saveAddr" variant="primary" size="small">Save</rcs-button><rcs-button id="reconnect" size="small">Reconnect</rcs-button></div>
+          <h3>CONSOLE FAMILY</h3>
+          <div class="seg" id="family"></div>
+          <p>Auto reads the model from the desk. The module talks to real consoles over Yamaha's remote control protocol (port 49280); Yamaha's editor software doesn't answer it.</p>
+        </div>
+        <div class="card">
+          <h2>Controls</h2>
+          <label class="toggle"><rcs-toggle id="allow" label="Allow controls"></rcs-toggle>Allow controls</label>
+          <p>Off: the module only reads. On: mute group and DCA keys and tiles mute or unmute on one press. The main mute and scene recalls need a second press on the keys, and ask here first.</p>
+          <label class="toggle"><rcs-toggle id="meters" label="Meters"></rcs-toggle>Meters</label>
+          <p>Asks the desk for meter readings on the channels it meters remotely (on CL / QL and Rivage only mixes and matrices).</p>
+        </div>
+        <div class="card">
+          <h2>On the keys</h2>
+          <p>Mute groups, then DCAs, in this order on keys 1 to 10. Key 11 pages through them when there are more.</p>
+          <h3>MUTE GROUPS</h3>
+          <div class="chips" id="keyGroups"></div>
+          <h3>DCA</h3>
+          <div class="chips" id="keyDcas"></div>
+        </div>
+        <div class="card">
+          <h2>Console</h2>
+          <dl id="info"></dl>
+        </div>
+      </div>
+    </section>
+
+    <rcs-dialog id="confirm">
+      <span id="confirmText"></span>
+      <div slot="buttons">
+        <rcs-button id="no">Cancel</rcs-button>
+        <rcs-button id="yes" variant="danger">OK</rcs-button>
+      </div>
+    </rcs-dialog>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const PAGES = ['mutes', 'channels', 'scenes', 'setup'];
+      let page = 'mutes';
+      let s = null;
+      let onYes = null;
+      let meterEls = new Map();
+      let lastMeters = {};
+
+      function el(tag, attrs = {}, text) {
+        const e = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === true) e.setAttribute(k, '');
+          else if (v !== false && v != null) e.setAttribute(k, String(v));
+        }
+        if (text != null) e.textContent = text;
+        return e;
+      }
+      function ask(text, label, fn) {
+        $('confirmText').textContent = text;
+        $('yes').textContent = label;
+        onYes = fn;
+        $('confirm').show();
+      }
+      $('no').onclick = () => $('confirm').close();
+      $('yes').onclick = () => {
+        $('confirm').close();
+        onYes?.();
+      };
+
+      function tile(o) {
+        const b = el('button', { class: 'tile' + (o.muted ? ' muted' : ''), disabled: !s.config.allowControls || s.busy });
+        if (o.color) b.style.setProperty('--c', o.color);
+        const n = el('span', { class: 'n' });
+        n.append(el('span', {}, o.num), el('span', {}, o.onKeys ? 'on keys' : ''));
+        b.append(n, el('span', { class: 't' }, o.name), el('span', { class: 'tag' }, o.muted ? 'MUTED' : o.sub));
+        b.onclick = o.onclick;
+        return b;
+      }
+      function drawMutes() {
+        const keys = new Set(s.onKeys);
+        $('muteNote').textContent = s.config.allowControls ? 'Click to mute or unmute.' : 'Controls are off: turn on Allow controls in Setup to mute from here.';
+        $('groupsH').hidden = $('groups').hidden = !s.groups.length;
+        $('dcasH').hidden = $('dcas').hidden = !s.dcas.length;
+        $('noMutes').hidden = !!(s.groups.length || s.dcas.length);
+        $('groups').replaceChildren(
+          ...s.groups.map((x) => tile({ num: `MUTE ${x.n}`, name: x.name, muted: x.on === true, sub: 'OFF', onKeys: keys.has('group' + x.n),
+            onclick: () => rcs.send({ type: 'mute', kind: 'group', n: x.n, muted: x.on !== true, from: 'web' }) }))
+        );
+        $('dcas').replaceChildren(
+          ...s.dcas.map((x) => tile({ num: `DCA ${x.n}`, name: x.name, muted: x.on === false, sub: x.db ? `${x.db} dB` : 'ON', color: x.color, onKeys: keys.has('dca' + x.n),
+            onclick: () => rcs.send({ type: 'mute', kind: 'dca', n: x.n, muted: x.on !== false, from: 'web' }) }))
+        );
+      }
+
+      function drawChannels() {
+        meterEls = new Map();
+        $('kinds').replaceChildren(
+          ...s.kinds.map((k) => {
+            const list = k.kind === 'DCA' ? s.dcas : s.strips[k.kind] ?? [];
+            const card = el('div', { class: 'card' });
+            card.append(el('h2', {}, `${k.label} · ${list.length}`));
+            const wrap = el('div', { class: 'scrollx' });
+            const meters = k.meters && s.meters;
+            const head = el('tr');
+            for (const t of ['#', 'Name', 'On', 'Fader', ...(meters ? ['Meter'] : [])]) head.append(el('th', {}, t));
+            const tbody = el('tbody');
+            const els = new Map();
+            for (const x of list) {
+              const tr = el('tr', { class: x.on === false ? 'dark' : '' });
+              const nm = el('td', { class: 'nm' });
+              const dot = el('span', { class: 'dot' });
+              if (x.color) dot.style.setProperty('--c', x.color);
+              nm.append(dot, document.createTextNode(x.name || '—'));
+              const on = el('td');
+              on.append(el('span', { class: 'onb' + (x.on === true ? ' lit' : x.on === false ? ' off' : '') }, x.on === false ? 'OFF' : x.on ? 'ON' : '—'));
+              const fd = el('td');
+              const lvl = el('div', { class: 'lvl' });
+              const tr2 = el('div', { class: 'tr' });
+              const cap = el('i');
+              cap.style.left = `${x.pos * 100}%`;
+              tr2.append(cap);
+              lvl.append(tr2, el('span', {}, x.db || '—'));
+              fd.append(lvl);
+              tr.append(el('td', { class: 'mono' }, `${k.label} ${x.ch + 1}`), nm, on, fd);
+              if (meters) {
+                const td = el('td');
+                const m = el('div', { class: 'mtr' });
+                const i = el('i');
+                m.append(i);
+                td.append(m);
+                tr.append(td);
+                els.set(x.ch, i);
+              }
+              tbody.append(tr);
+            }
+            if (meters) meterEls.set(k.kind, els);
+            const table = el('table');
+            const thead = el('thead');
+            thead.append(head);
+            table.append(thead, tbody);
+            wrap.append(table);
+            card.append(wrap);
+            return card;
+          })
+        );
+        paintMeters();
+      }
+      function paintMeters() {
+        for (const [kind, els] of meterEls) {
+          const bars = lastMeters[kind] ?? [];
+          for (const [ch, i] of els) i.style.width = `${100 - (bars[ch] ?? 0)}%`;
+        }
+      }
+
+      function drawScenes() {
+        $('sceneNote').textContent = s.scenesLoading ? 'Reading the scene list…' : s.config.allowControls ? 'Recall asks first, then changes the desk at once.' : 'Controls are off: turn on Allow controls in Setup to recall scenes.';
+        const rows = s.scenes.map((x) => {
+          const cur = s.current && x.num === s.current.num && x.bank === s.current.bank;
+          const tr = el('tr', { class: cur ? 'cur' : '' });
+          const act = el('td');
+          if (cur) act.append(el('span', { class: 'dim' }, 'Current'));
+          else {
+            const b = el('rcs-button', { size: 'small', disabled: !s.config.allowControls || s.busy }, 'Recall');
+            b.onclick = () => ask(`Recall scene ${x.label} ${x.name}? It changes the desk at once.`, 'Recall', () => rcs.send({ type: 'recall', num: x.num, bank: x.bank, from: 'web' }));
+            act.append(b);
+          }
+          tr.append(el('td', { class: 'mono' }, x.label), el('td', { class: 'nm' }, x.name || '(no title)'), el('td', { class: 'dim' }, x.comment), act);
+          return tr;
+        });
+        if (!rows.length) rows.push(el('tr', {}, ''));
+        $('scenes').replaceChildren(...rows);
+      }
+
+      function chips(box, list, chosen, key) {
+        box.replaceChildren(
+          ...list.map((x) => {
+            const on = chosen.includes(x.n);
+            const b = el('button', { class: 'chip', 'aria-pressed': String(on) }, `${x.n} ${x.name}`);
+            b.onclick = () => {
+              // Keep the desk's order; toggling only adds or removes.
+              const next = on ? chosen.filter((n) => n !== x.n) : [...chosen, x.n].sort((a, b) => a - b);
+              rcs.send({ type: 'config', config: { [key]: next } });
+            };
+            return b;
+          })
+        );
+        if (!list.length) box.append(el('span', { class: 'dim' }, s.ready ? 'None on this desk' : 'Connect to see them'));
+      }
+
+      function drawSetup() {
+        if (document.activeElement !== $('address')) $('address').value = s.config.address;
+        if (document.activeElement !== $('port')) $('port').value = String(s.config.port);
+        $('allow').checked = s.config.allowControls;
+        $('meters').checked = s.config.meters;
+        $('family').replaceChildren(
+          ...[{ id: 'auto', name: 'Auto' }, ...s.families].map((f) => {
+            const b = el('button', { 'aria-pressed': String(s.config.family === f.id) }, f.name);
+            b.onclick = () => rcs.send({ type: 'config', config: { family: f.id } });
+            return b;
+          })
+        );
+        chips($('keyGroups'), s.groups, s.config.muteKeys, 'muteKeys');
+        chips($('keyDcas'), s.dcas, s.config.dcaKeys, 'dcaKeys');
+        const count = (k) => (k === 'DCA' ? s.dcas.length : (s.strips[k] ?? []).length);
+        const rows = [
+          ['Status', s.ready ? 'Connected' : s.statusText || s.connection],
+          ['Console', s.ready ? `${s.product}${s.deviceName ? ` “${s.deviceName}”` : ''}` : '—'],
+          ['Read as', s.family ? s.family.name : '—'],
+          ['Run mode', s.runMode || '—'],
+          ['Channels', s.ready ? s.kinds.filter((k) => k.kind !== 'DCA').map((k) => `${count(k.kind)} ${k.label}`).join(' · ') : '—'],
+          ['Mutes', s.ready ? `${s.groups.length} mute groups · ${s.dcas.length} DCA` : '—'],
+          ['Scenes', s.ready ? (s.scenesLoading ? 'reading…' : `${s.scenes.length} stored`) : '—']
+        ];
+        $('info').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
+      }
+
+      function draw() {
+        if (!s) return;
+        for (const id of PAGES) $('page-' + id).hidden = id !== page;
+        $('status').setAttribute('connection', s.connection);
+        $('status').textContent = s.ready ? 'Connected' : '';
+        $('device').textContent = s.ready ? `${s.product}${s.deviceName ? ` · ${s.deviceName}` : ''} · ${s.config.address}` : s.config.address;
+        const warns = s.warnings ?? [];
+        $('warnbox').hidden = !warns.length;
+        $('warnList').replaceChildren(...warns.map((w) => el('li', {}, w)));
+        const showOffline = !s.ready && page !== 'setup';
+        $('offline').hidden = !showOffline;
+        $('offlineText').textContent = s.config.address ? s.statusText || 'Connecting…' : 'No desk set. Add its address on the Setup page.';
+        $('tops').hidden = !s.ready || page === 'setup';
+        $('sceneName').textContent = s.current ? `${s.current.label} ${s.current.name}` : '—';
+        if (s.main) {
+          const muted = s.main.on === false || s.main.mixed;
+          $('main').classList.toggle('muted', muted);
+          $('mainK').textContent = `MAIN · ${s.main.name}`;
+          $('mainV').textContent = s.main.mixed ? 'L/R DIFFER' : s.main.on === false ? 'MUTED' : 'ON';
+          $('main').disabled = !s.config.allowControls || s.busy;
+        }
+        if (showOffline) {
+          for (const id of PAGES) if (id !== 'setup') $('page-' + id).hidden = true;
+          return;
+        }
+        if (page === 'mutes') drawMutes();
+        if (page === 'channels') drawChannels();
+        if (page === 'scenes') drawScenes();
+        if (page === 'setup') drawSetup();
+      }
+
+      function show(p) {
+        page = PAGES.includes(p) ? p : 'mutes';
+        draw();
+      }
+
+      $('main').onclick = () => {
+        const on = s.main.on !== true;
+        ask(on ? `Turn the main (${s.main.name}) back on?` : `Mute the main (${s.main.name})? Everything on the stereo bus goes silent.`, on ? 'Turn on' : 'Mute', () => rcs.send({ type: 'main', on, from: 'web' }));
+      };
+      $('sceneBtn').onclick = () => show('scenes');
+      $('reload').onclick = () => rcs.send({ type: 'reload-scenes' });
+      $('saveAddr').onclick = () => rcs.send({ type: 'config', config: { address: $('address').value.trim(), port: Number($('port').value) } });
+      $('reconnect').onclick = () => rcs.send({ type: 'reconnect' });
+      $('allow').addEventListener('change', (e) => rcs.send({ type: 'config', config: { allowControls: e.detail } }));
+      $('meters').addEventListener('change', (e) => rcs.send({ type: 'config', config: { meters: e.detail } }));
+
+      const info = await rcs.ready();
+      rcs.on('page', show);
+      rcs.on('message', (m) => {
+        if (m?.type === 'meters') {
+          lastMeters = m.meters ?? {};
+          if (page === 'channels') paintMeters();
+          return;
+        }
+        if (m?.type !== 'snapshot') return;
+        s = m;
+        draw();
+      });
+      show(info.page);
+      rcs.send({ type: 'hello' });
+    </script>
+  </body>
+</html>

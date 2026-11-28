@@ -1,0 +1,33 @@
+{
+  "id": "yamaha",
+  "name": "Yamaha Console",
+  "version": "0.1.0",
+  "description": "Yamaha CL, QL, TF, DM and Rivage mute groups, DCAs, main and scenes on keys",
+  "icon": "assets/icon.svg",
+  "apiVersion": 1,
+  "entry": "dist/index.js",
+  "ui": "ui",
+  "configSchema": "config.schema.json",
+  "defaults": "config.defaults.json",
+  "web": {
+    "ui": "web",
+    "pages": [
+      {
+        "id": "mutes",
+        "label": "Mutes"
+      },
+      {
+        "id": "channels",
+        "label": "Channels"
+      },
+      {
+        "id": "scenes",
+        "label": "Scenes"
+      },
+      {
+        "id": "setup",
+        "label": "Setup"
+      }
+    ]
+  }
+}

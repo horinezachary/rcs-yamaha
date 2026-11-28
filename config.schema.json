@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "address": {
+      "type": "string",
+      "maxLength": 253
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "family": {
+      "enum": [
+        "auto",
+        "clql",
+        "tf",
+        "dm3",
+        "dm7",
+        "pm"
+      ]
+    },
+    "muteKeys": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 12
+      },
+      "maxItems": 12,
+      "uniqueItems": true
+    },
+    "dcaKeys": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 24
+      },
+      "maxItems": 24,
+      "uniqueItems": true
+    },
+    "meters": {
+      "type": "boolean"
+    },
+    "allowControls": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "address",
+    "port",
+    "family",
+    "muteKeys",
+    "dcaKeys",
+    "meters",
+    "allowControls"
+  ],
+  "additionalProperties": false
+}
