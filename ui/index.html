@@ -1,0 +1,414 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root { --mute: #D7332D; --on: #2DB451; }
+      html, body { height: 100%; overflow: hidden; }
+      main { height: 100%; display: flex; flex-direction: column; padding: 16px 32px 18px; gap: 12px; box-sizing: border-box; }
+      header { display: flex; align-items: center; gap: 14px; min-height: 52px; }
+      h1 { margin: 0; font-size: 26px; font-weight: 700; white-space: nowrap; }
+      .device { font: 15px var(--rcs-mono); color: var(--rcs-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+      .grow { flex: 1; }
+      .scene { display: flex; flex-direction: column; justify-content: center; min-width: 180px; max-width: 320px; height: 52px; padding: 0 14px; border-radius: 12px;
+        border: 1px solid var(--rcs-border); background: var(--rcs-surface); box-sizing: border-box; cursor: pointer; text-align: left; font: inherit; color: var(--rcs-text); }
+      .scene .k { font: 700 11px var(--rcs-font); letter-spacing: 0.1em; color: var(--rcs-muted); }
+      .scene .v { font: 700 18px var(--rcs-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .main { height: 52px; min-width: 150px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--on); background: color-mix(in srgb, var(--on) 16%, transparent);
+        color: var(--rcs-text); font: 800 17px var(--rcs-font); letter-spacing: 0.06em; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      .main .k { font: 700 11px var(--rcs-font); letter-spacing: 0.1em; color: var(--rcs-muted); }
+      .main.muted { border-color: var(--mute); background: color-mix(in srgb, var(--mute) 30%, transparent); }
+      .main:disabled { cursor: default; }
+      .cap { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--rcs-muted); white-space: nowrap; }
+      .bar { display: flex; align-items: center; gap: 12px; min-height: 28px; }
+      .pager { display: flex; align-items: center; gap: 10px; font: 13px var(--rcs-mono); color: var(--rcs-muted); }
+      .pager button, .tabs button, .small { min-width: 64px; height: 36px; border-radius: 10px; border: 1px solid var(--rcs-border); background: var(--rcs-surface);
+        color: var(--rcs-text); font: 600 15px var(--rcs-font); cursor: pointer; padding: 0 12px; }
+      .pager button:disabled { opacity: 0.35; }
+      .tabs { display: flex; gap: 8px; }
+      .tabs button[aria-pressed=true] { border-color: var(--rcs-accent); color: var(--rcs-accent); }
+      .note { margin: 0; color: var(--rcs-muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+      .empty p { margin: 0; color: var(--rcs-muted); font-size: 17px; max-width: 760px; line-height: 1.5; }
+      .warnpill { height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--rcs-warn); color: var(--rcs-warn); background: color-mix(in srgb, var(--rcs-warn) 12%, transparent);
+        font: 700 14px var(--rcs-font); cursor: pointer; white-space: nowrap; }
+      section { min-height: 0; }
+
+      /* Mutes: mute groups on one row, DCAs on one or two rows under them. */
+      #view-mutes { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+      .grid { display: grid; gap: 10px; flex: 1; min-height: 0; }
+      .tile { border-radius: 12px; border: 1px solid var(--rcs-border); background: var(--rcs-surface); color: var(--rcs-text); cursor: pointer; padding: 8px 12px;
+        display: flex; flex-direction: column; justify-content: space-between; text-align: left; font: inherit; min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+      .tile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--c, transparent); }
+      .tile .n { font: 13px var(--rcs-mono); color: var(--rcs-muted); display: flex; justify-content: space-between; gap: 6px; }
+      .tile .t { font: 700 19px var(--rcs-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .tile .tag { font: 800 12px var(--rcs-font); letter-spacing: 0.1em; color: var(--rcs-muted); }
+      .tile.muted { border: 2px solid var(--mute); background: color-mix(in srgb, var(--mute) 32%, var(--rcs-surface)); }
+      .tile.muted .tag { color: #fff; }
+      .tile:disabled { cursor: default; }
+      .sec { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+
+      /* Channels: one row of strips (three on a tall screen), read only. */
+      #view-channels { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+      .strips { flex: 1; min-height: 0; display: grid; gap: 6px; }
+      .strip { border-radius: 10px; border: 1px solid var(--rcs-border); background: var(--rcs-surface); min-width: 0; min-height: 0; display: grid;
+        grid-template-rows: 5px auto auto auto 1fr auto; overflow: hidden; }
+      .strip .cb { background: var(--c, var(--rcs-border)); }
+      .strip .no { font: 12px var(--rcs-mono); color: var(--rcs-muted); text-align: center; padding-top: 4px; }
+      .strip .nm { font: 700 13px var(--rcs-font); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
+      .strip .on { margin: 4px 6px; height: 18px; border-radius: 5px; font: 800 11px var(--rcs-font); letter-spacing: 0.08em; display: flex; align-items: center; justify-content: center;
+        background: var(--rcs-bg); color: var(--rcs-muted); border: 1px solid var(--rcs-border); }
+      .strip .on.lit { background: color-mix(in srgb, var(--on) 30%, transparent); color: var(--rcs-text); border-color: var(--on); }
+      .strip .on.off { background: color-mix(in srgb, var(--mute) 30%, transparent); color: var(--rcs-text); border-color: var(--mute); }
+      .strip .fz { position: relative; margin: 4px 0; min-height: 30px; }
+      .strip .track { position: absolute; left: calc(50% - 8px); width: 3px; top: 4px; bottom: 4px; background: var(--rcs-border); border-radius: 2px; }
+      .strip .cap2 { position: absolute; left: calc(50% - 19px); width: 26px; height: 9px; border-radius: 3px; background: var(--rcs-text); transform: translateY(50%); }
+      .strip .meter { position: absolute; left: calc(50% + 12px); width: 6px; top: 4px; bottom: 4px; border-radius: 3px; overflow: hidden;
+        background: linear-gradient(to top, #2DB451 0 72%, #F2C811 72% 90%, #E0393E 90%); }
+      /* The meter's unlit part covers it from the top, so the colours stay at their levels. */
+      .strip .meter i { position: absolute; left: 0; right: 0; top: 0; height: 100%; background: var(--rcs-bg); }
+      .strip .db { font: 12px var(--rcs-mono); text-align: center; color: var(--rcs-muted); padding-bottom: 5px; }
+      .strip.dark { opacity: 0.55; }
+
+      /* Scenes */
+      #view-scenes { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+      .scenes { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; }
+      .sc { border-radius: 12px; border: 1px solid var(--rcs-border); background: var(--rcs-surface); color: var(--rcs-text); cursor: pointer; padding: 10px 12px;
+        display: flex; flex-direction: column; justify-content: space-between; text-align: left; font: inherit; min-width: 0; min-height: 0; }
+      .sc .n { font: 13px var(--rcs-mono); color: var(--rcs-muted); }
+      .sc .t { font: 700 18px var(--rcs-font); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+      .sc .tag { font: 800 11px var(--rcs-font); letter-spacing: 0.1em; color: var(--rcs-accent); min-height: 14px; }
+      .sc.cur { border: 2px solid var(--rcs-accent); background: color-mix(in srgb, var(--rcs-accent) 18%, var(--rcs-surface)); }
+      .sc:disabled { cursor: default; }
+
+      /* Setup */
+      #view-setup { flex: 1; display: grid; grid-template-columns: 340px 420px 1fr; gap: 32px; align-items: start; overflow-y: auto; }
+      .col { display: flex; flex-direction: column; gap: 14px; }
+      .toggle { display: flex; align-items: center; gap: 14px; font-size: 17px; }
+      .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .seg button { height: 44px; border-radius: 10px; border: 1px solid var(--rcs-border); background: var(--rcs-surface); color: var(--rcs-text); font: 600 15px var(--rcs-font); cursor: pointer; }
+      .seg button[aria-pressed=true] { border-color: var(--rcs-accent); color: var(--rcs-accent); }
+      dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; font-size: 15px; }
+      dt { color: var(--rcs-muted); }
+      dd { margin: 0; font-family: var(--rcs-mono); }
+      .wrap { white-space: normal; }
+      .warns { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+      .warns li { color: var(--rcs-warn); font-size: 14px; }
+      .warns li::before { content: '⚠ '; }
+
+      @media (min-height: 700px) {
+        .tile .t { font-size: 24px; }
+        .scenes { grid-auto-rows: minmax(0, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Yamaha</h1>
+        <span class="device" id="device"></span>
+        <rcs-status id="status" connection="disconnected"></rcs-status>
+        <button class="warnpill" id="warn" hidden></button>
+        <div class="grow"></div>
+        <button class="scene" id="sceneBtn" hidden><span class="k">SCENE</span><span class="v" id="sceneName"></span></button>
+        <button class="main" id="main" hidden><span class="k" id="mainK">MAIN</span><span id="mainV"></span></button>
+      </header>
+
+      <div class="empty" id="offline" hidden>
+        <p id="offlineText"></p>
+        <rcs-button id="toSetup" variant="primary">Open Setup</rcs-button>
+      </div>
+
+      <section id="view-mutes">
+        <div class="bar"><span class="note" id="muteNote"></span></div>
+        <div class="sec" id="groupSec"><span class="cap">MUTE GROUPS</span><div class="grid" id="groups"></div></div>
+        <div class="sec" id="dcaSec" style="flex: 2"><span class="cap">DCA</span><div class="grid" id="dcas"></div></div>
+        <div class="empty" id="noMutes" hidden><p>This desk has no mute groups or DCAs that can be read remotely. The main mute and scenes still work.</p></div>
+      </section>
+
+      <section id="view-channels" hidden>
+        <div class="bar"><div class="tabs" id="tabs"></div><div class="grow"></div><span class="note">Read only</span><div class="pager" id="chPager"></div></div>
+        <div class="strips" id="strips"></div>
+      </section>
+
+      <section id="view-scenes" hidden>
+        <div class="bar"><span class="cap">SCENES</span><span class="note" id="sceneNote"></span><div class="grow"></div><button class="small" id="reload">Read again</button><div class="pager" id="scPager"></div></div>
+        <div class="scenes" id="scenes"></div>
+      </section>
+
+      <section id="view-setup" hidden>
+        <div class="col">
+          <rcs-field id="address" label="Desk address" kind="ip" placeholder="192.168.0.128"></rcs-field>
+          <rcs-field id="port" label="Port" kind="number"></rcs-field>
+          <rcs-button id="reconnect" size="small">Reconnect</rcs-button>
+        </div>
+        <div class="col">
+          <span class="cap">CONSOLE FAMILY</span>
+          <div class="seg" id="family"></div>
+          <label class="toggle"><rcs-toggle id="allow" label="Allow controls"></rcs-toggle>Allow controls</label>
+          <p class="note wrap">Off: the module only reads. On: mute group and DCA keys mute on one press; the main mute and scene recalls ask again first.</p>
+          <label class="toggle"><rcs-toggle id="meters" label="Meters"></rcs-toggle>Meters</label>
+        </div>
+        <div class="col">
+          <dl id="info"></dl>
+          <ul class="warns" id="warns"></ul>
+          <p class="note wrap">Pick which mute groups and DCAs go on the keys on the web view's Setup page.</p>
+        </div>
+      </section>
+    </main>
+
+    <rcs-dialog id="confirm">
+      <span id="confirmText"></span>
+      <div slot="buttons">
+        <rcs-button id="no">Cancel</rcs-button>
+        <rcs-button id="yes" variant="danger">OK</rcs-button>
+      </div>
+    </rcs-dialog>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const isTall = () => window.innerHeight >= 700;
+      let s = null;
+      let onYes = null;
+      let kind = null;
+      let chPage = 0;
+      let scPage = 0;
+      let lastScene = null;
+      // Meter bars on screen, by kind and channel, updated in place between snapshots.
+      let meterEls = new Map();
+      let lastMeters = {};
+
+      function el(tag, attrs = {}, text) {
+        const e = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (v === true) e.setAttribute(k, '');
+          else if (v !== false && v != null) e.setAttribute(k, String(v));
+        }
+        if (text != null) e.textContent = text;
+        return e;
+      }
+      function ask(text, label, fn) {
+        $('confirmText').textContent = text;
+        $('yes').textContent = label;
+        onYes = fn;
+        $('confirm').show();
+      }
+      $('no').onclick = () => $('confirm').close();
+      $('yes').onclick = () => {
+        $('confirm').close();
+        onYes?.();
+      };
+
+      function pager(box, page, pages, total, per, go) {
+        box.replaceChildren();
+        if (pages <= 1) return;
+        const prev = el('button', { 'aria-label': 'Previous page' }, '◀');
+        const next = el('button', { 'aria-label': 'Next page' }, '▶');
+        prev.disabled = page === 0;
+        next.disabled = page >= pages - 1;
+        prev.onclick = () => go(page - 1);
+        next.onclick = () => go(page + 1);
+        box.append(prev, el('span', {}, `${page * per + 1}–${Math.min(total, (page + 1) * per)} of ${total}`), next);
+      }
+
+      // ---- Mutes ----
+      function tile(o) {
+        const b = el('button', { class: 'tile' + (o.muted ? ' muted' : ''), disabled: !s.config.allowControls || s.busy });
+        if (o.color) b.style.setProperty('--c', o.color);
+        const n = el('span', { class: 'n' });
+        n.append(el('span', {}, o.num), el('span', {}, o.onKeys ? 'KEY' : ''));
+        b.append(n, el('span', { class: 't' }, o.name), el('span', { class: 'tag' }, o.muted ? 'MUTED' : o.sub));
+        b.onclick = o.onclick;
+        return b;
+      }
+      function drawMutes() {
+        const g = s.groups;
+        const d = s.dcas;
+        $('muteNote').textContent = s.config.allowControls ? 'Tap to mute or unmute. KEY: on a Stream Deck key.' : 'Controls are off: turn on Allow controls in Setup to mute from here.';
+        $('groupSec').hidden = !g.length;
+        $('dcaSec').hidden = !d.length;
+        $('noMutes').hidden = !!(g.length || d.length);
+        const keys = new Set(s.onKeys);
+        $('groups').style.gridTemplateColumns = `repeat(${Math.max(1, g.length)}, minmax(0, 1fr))`;
+        $('groups').replaceChildren(
+          ...g.map((x) => tile({ num: `MUTE ${x.n}`, name: x.name, muted: x.on === true, sub: 'OFF', onKeys: keys.has('group' + x.n),
+            onclick: () => rcs.send({ type: 'mute', kind: 'group', n: x.n, muted: x.on !== true }) }))
+        );
+        const cols = d.length > 12 ? Math.ceil(d.length / 2) : Math.max(1, d.length);
+        $('dcas').style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+        $('dcas').style.gridTemplateRows = `repeat(${Math.ceil(d.length / cols) || 1}, minmax(0, 1fr))`;
+        $('dcas').replaceChildren(
+          ...d.map((x) => tile({ num: `DCA ${x.n}`, name: x.name, muted: x.on === false, sub: x.db ? `${x.db} dB` : 'ON', color: x.color, onKeys: keys.has('dca' + x.n),
+            onclick: () => rcs.send({ type: 'mute', kind: 'dca', n: x.n, muted: x.on !== false }) }))
+        );
+      }
+
+      // ---- Channels ----
+      function drawChannels() {
+        if (!s.kinds.some((k) => k.kind === kind)) kind = s.kinds[0]?.kind ?? null;
+        $('tabs').replaceChildren(
+          ...s.kinds.map((k) => {
+            const b = el('button', { 'aria-pressed': String(k.kind === kind) }, k.label);
+            b.onclick = () => ((kind = k.kind), (chPage = 0), drawChannels());
+            return b;
+          })
+        );
+        const list = kind ? (kind === 'DCA' ? s.dcas : s.strips[kind] ?? []) : [];
+        const perRow = 24;
+        const rows = isTall() ? 3 : 1;
+        const per = perRow * rows;
+        const pages = Math.max(1, Math.ceil(list.length / per));
+        chPage = Math.min(chPage, pages - 1);
+        pager($('chPager'), chPage, pages, list.length, per, (p) => ((chPage = p), drawChannels()));
+        $('strips').style.gridTemplateColumns = `repeat(${perRow}, minmax(0, 1fr))`;
+        $('strips').style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+        const label = s.kinds.find((k) => k.kind === kind)?.label ?? '';
+        const showMeters = !!s.kinds.find((k) => k.kind === kind)?.meters && s.meters;
+        meterEls = new Map();
+        $('strips').replaceChildren(
+          ...list.slice(chPage * per, (chPage + 1) * per).map((x) => {
+            const st = el('div', { class: 'strip' + (x.on === false ? ' dark' : '') });
+            const cb = el('div', { class: 'cb' });
+            if (x.color) st.style.setProperty('--c', x.color);
+            const on = el('div', { class: 'on' + (x.on === true ? ' lit' : x.on === false ? ' off' : '') }, x.on === false ? 'OFF' : 'ON');
+            const fz = el('div', { class: 'fz' });
+            const track = el('div', { class: 'track' });
+            const capEl = el('div', { class: 'cap2' });
+            capEl.style.bottom = `calc(4px + (100% - 8px) * ${x.pos})`;
+            fz.append(track, capEl);
+            if (showMeters) {
+              const m = el('div', { class: 'meter' });
+              const i = el('i');
+              m.append(i);
+              fz.append(m);
+              meterEls.set(x.ch, i);
+            }
+            st.append(cb, el('div', { class: 'no' }, `${label} ${x.ch + 1}`), el('div', { class: 'nm' }, x.name || '—'), on, fz, el('div', { class: 'db' }, x.db || '—'));
+            return st;
+          })
+        );
+        paintMeters();
+      }
+      function paintMeters() {
+        const bars = lastMeters[kind] ?? [];
+        for (const [ch, i] of meterEls) i.style.height = `${100 - (bars[ch] ?? 0)}%`;
+      }
+
+      // ---- Scenes ----
+      function drawScenes() {
+        const per = isTall() ? 50 : 20;
+        const list = s.scenes;
+        const pages = Math.max(1, Math.ceil(list.length / per));
+        // Follow the desk: show the page with the scene just recalled.
+        const curKey = s.current ? `${s.current.bank}${s.current.num}` : null;
+        if (curKey !== lastScene && s.current) {
+          const i = list.findIndex((x) => x.num === s.current.num && x.bank === s.current.bank);
+          if (i >= 0) scPage = Math.floor(i / per);
+        }
+        lastScene = curKey;
+        scPage = Math.min(scPage, pages - 1);
+        $('scenes').style.gridTemplateRows = isTall() ? 'repeat(5, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))';
+        $('sceneNote').textContent = s.scenesLoading ? 'Reading the scene list…' : s.config.allowControls ? 'Tap a scene to recall it.' : 'Controls are off: turn on Allow controls in Setup to recall.';
+        pager($('scPager'), scPage, pages, list.length, per, (p) => ((scPage = p), drawScenes()));
+        const tiles = list.slice(scPage * per, (scPage + 1) * per).map((x) => {
+          const cur = s.current && x.num === s.current.num && x.bank === s.current.bank;
+          const b = el('button', { class: 'sc' + (cur ? ' cur' : ''), disabled: !s.config.allowControls || s.busy });
+          b.append(el('span', { class: 'n' }, x.label), el('span', { class: 't' }, x.name || '(no title)'), el('span', { class: 'tag' }, cur ? 'CURRENT' : ''));
+          b.onclick = () => ask(`Recall scene ${x.label} ${x.name}? It changes the desk at once.`, 'Recall', () => rcs.send({ type: 'recall', num: x.num, bank: x.bank }));
+          return b;
+        });
+        if (!list.length && !s.scenesLoading) tiles.push(el('p', { class: 'note' }, 'No stored scenes found.'));
+        $('scenes').replaceChildren(...tiles);
+      }
+
+      // ---- Setup ----
+      function drawSetup() {
+        if (!$('address').matches('[editing]')) $('address').value = s.config.address;
+        if (!$('port').matches('[editing]')) $('port').value = String(s.config.port);
+        $('allow').checked = s.config.allowControls;
+        $('meters').checked = s.config.meters;
+        $('family').replaceChildren(
+          ...[{ id: 'auto', name: 'Auto' }, ...s.families].map((f) => {
+            const b = el('button', { 'aria-pressed': String(s.config.family === f.id) }, f.name);
+            b.onclick = () => rcs.send({ type: 'config', config: { family: f.id } });
+            return b;
+          })
+        );
+        const count = (k) => (k === 'DCA' ? s.dcas.length : (s.strips[k] ?? []).length);
+        const rows = [
+          ['Status', s.ready ? 'Connected' : s.statusText || s.connection],
+          ['Console', s.ready ? `${s.product}${s.deviceName ? ` “${s.deviceName}”` : ''}` : '—'],
+          ['Read as', s.family ? s.family.name : '—'],
+          ['Channels', s.ready ? s.kinds.filter((k) => k.kind !== 'DCA').map((k) => `${count(k.kind)} ${k.label}`).join(' · ') : '—'],
+          ['Mutes', s.ready ? `${s.groups.length} mute groups · ${s.dcas.length} DCA` : '—'],
+          ['Scenes', s.ready ? (s.scenesLoading ? 'reading…' : `${s.scenes.length} stored`) : '—']
+        ];
+        $('info').replaceChildren(...rows.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
+        $('warns').replaceChildren(...(s.warnings ?? []).map((w) => el('li', {}, w)));
+      }
+
+      function draw() {
+        if (!s) return;
+        const live = s.ready;
+        const view = s.view;
+        const showOffline = !live && view !== 'setup';
+        $('offline').hidden = !showOffline;
+        if (showOffline) {
+          $('offlineText').textContent = s.config.address ? s.statusText || 'Connecting…' : 'No desk set. Type its IP address in Setup.';
+          $('toSetup').hidden = !!s.config.address;
+        }
+        for (const v of ['mutes', 'channels', 'scenes', 'setup']) $('view-' + v).hidden = view !== v || (showOffline && v !== 'setup');
+        $('status').setAttribute('connection', s.connection);
+        $('status').textContent = live ? 'Connected' : '';
+        const nw = (s.warnings ?? []).length;
+        $('warn').hidden = !nw;
+        $('warn').textContent = `⚠ ${nw} warning${nw === 1 ? '' : 's'}`;
+        $('device').textContent = live ? `${s.product}${s.deviceName ? ` · ${s.deviceName}` : ''} · ${s.config.address}` : s.config.address;
+        $('sceneBtn').hidden = !live;
+        $('sceneName').textContent = s.current ? `${s.current.label} ${s.current.name}` : '—';
+        $('main').hidden = !live || !s.main;
+        if (s.main) {
+          const muted = s.main.on === false || s.main.mixed;
+          $('main').classList.toggle('muted', muted);
+          $('mainK').textContent = `MAIN · ${s.main.name}`;
+          $('mainV').textContent = s.main.mixed ? 'L/R DIFFER' : s.main.on === false ? 'MUTED' : 'ON';
+          $('main').disabled = !s.config.allowControls || s.busy;
+        }
+        if (!live && view !== 'setup') return;
+        if (view === 'mutes') drawMutes();
+        if (view === 'channels') drawChannels();
+        if (view === 'scenes') drawScenes();
+        if (view === 'setup') drawSetup();
+      }
+
+      $('main').onclick = () => {
+        const on = s.main.on !== true;
+        ask(on ? `Turn the main (${s.main.name}) back on?` : `Mute the main (${s.main.name})? Everything on the stereo bus goes silent.`, on ? 'Turn on' : 'Mute', () => rcs.send({ type: 'main', on }));
+      };
+      $('sceneBtn').onclick = () => rcs.send({ type: 'view', view: 'scenes' });
+      $('toSetup').onclick = () => rcs.send({ type: 'view', view: 'setup' });
+      $('warn').onclick = () => rcs.send({ type: 'view', view: 'setup' });
+      $('reconnect').onclick = () => rcs.send({ type: 'reconnect' });
+      $('reload').onclick = () => rcs.send({ type: 'reload-scenes' });
+      $('address').addEventListener('change', (e) => rcs.send({ type: 'config', config: { address: e.detail } }));
+      $('port').addEventListener('change', (e) => rcs.send({ type: 'config', config: { port: Number(e.detail) } }));
+      $('allow').addEventListener('change', (e) => rcs.send({ type: 'config', config: { allowControls: e.detail } }));
+      $('meters').addEventListener('change', (e) => rcs.send({ type: 'config', config: { meters: e.detail } }));
+      window.addEventListener('resize', () => draw());
+
+      await rcs.ready();
+      rcs.on('message', (m) => {
+        if (m?.type === 'meters') {
+          lastMeters = m.meters ?? {};
+          if (s?.view === 'channels') paintMeters();
+          return;
+        }
+        if (m?.type !== 'snapshot') return;
+        s = m;
+        if (!s.ready) lastMeters = {};
+        draw();
+      });
+      rcs.send({ type: 'hello' });
+    </script>
+  </body>
+</html>
